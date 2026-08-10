@@ -29,11 +29,11 @@ function Dashboard() {
 
                 setBooks(booksData.data);
                 setMembers(membersData.data);
-                setIssuedBooks(issuedData.data.data);
-s
+                setIssuedBooks(issuedData.data);
+
                 setTotalBooks(booksData.totalBooks);
                 setTotalMembers(membersData.totalMembers);
-                setTotalIssuedBooks(issuedData.data.totalIssuedBooks);
+                setTotalIssuedBooks(issuedData.totalIssuedBooks);
 
             } catch (error) {
                 console.log(error);

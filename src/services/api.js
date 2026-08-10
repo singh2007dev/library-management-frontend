@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://localhost:3000/api/v1",
+  baseURL: "https://booksphere-backend-zd4g.onrender.com/api/v1"
 });
 
 api.interceptors.request.use((config) => {
