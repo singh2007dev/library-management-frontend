@@ -3,7 +3,7 @@ import { BookOpen, Users, Repeat, Library } from "lucide-react";
 import Card from "../components/Card";
 import { getBooks } from "../services/bookService";
 import { getMembers } from "../services/memberService";
-import { getIssuedbook } from "../services/issuedBookService";
+import { getIssuedbook } from "../services/issuedbookService";
 
 function Dashboard() {
 
