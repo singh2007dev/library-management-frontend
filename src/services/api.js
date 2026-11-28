@@ -1,7 +1,13 @@
 import axios from "axios";
 
+let redirectingToLogin = false;
+
 const api = axios.create({
-  baseURL: "https://booksphere-backend-zd4g.onrender.com/api/v1"
+  baseURL: import.meta.env.VITE_API_BASE_URL || (
+    import.meta.env.DEV
+      ? "http://localhost:5001/api/v1"
+      : "https://booksphere-backend-zd4g.onrender.com/api/v1"
+  )
 });
 
 api.interceptors.request.use((config) => {
@@ -14,20 +20,33 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-const mysql = require("mysql2");
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const message = error.response?.data?.message;
+    const requestUrl = error.config?.url || "";
+    const authEndpoint = /\/auth\/(login|register)(?:\?|$)/.test(requestUrl);
+    const invalidAuthentication =
+      message === "Token required" || message === "Invalid or expired token";
 
-const db = mysql.createPool({
-    host: process.env.DB_HOST,
-    port: process.env.DB_PORT,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0,
-    ssl: {
-        rejectUnauthorized: false
+    if (
+      status === 401 &&
+      invalidAuthentication &&
+      !authEndpoint &&
+      !redirectingToLogin
+    ) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+
+      if (window.location.pathname !== "/login") {
+        redirectingToLogin = true;
+        window.location.replace("/login");
+      }
     }
-});
 
-module.exports = db;
+    return Promise.reject(error);
+  }
+);
+
+export default api;

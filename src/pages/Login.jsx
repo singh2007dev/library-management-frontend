@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { AuthContext } from "../context/AuthContext";
+import { AuthContext } from "../context/AuthContext.js";
 import { loginUser } from "../services/authService";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
@@ -20,17 +20,26 @@ function Login() {
     email: "",
     password: "",
   });
+  const [submitting, setSubmitting] = useState(false);
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
 
-    const response = await loginUser(formData)
-    toast.success("Login successful!");
+    try {
+      const response = await loginUser(formData);
+      toast.success("Login successful!");
 
-    localStorage.setItem("token", response.data.data.token);
-    login(response.data.data.user);
+      localStorage.setItem("token", response.data.data.token);
+      login(response.data.data.user);
 
-    navigate("/");
+      navigate("/");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Login failed. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
 
   };
 
@@ -45,17 +54,14 @@ function Login() {
 
     <AuthLayout>
 
-      <Card className="w-full max-w-lg shadow-xl">
-
-        <h2 className="text-3xl font-bold text-gray-900">
+      <Card className="auth-card">
+        <h2 className="auth-card-title">
           Welcome Back
         </h2>
-
-        <p className="text-gray-500 mt-2 mb-6">
+        <p className="auth-card-description">
           Login to continue to BookSphere
         </p>
-
-        <form onSubmit={handleLogin} className="space-y-5">
+        <form onSubmit={handleLogin} className="auth-form">
 
           <Input
             label="Email"
@@ -65,6 +71,7 @@ function Login() {
             value={formData.email}
             onChange={handleChange}
             required
+            autoComplete="username"
           />
 
           <Input
@@ -75,22 +82,24 @@ function Login() {
             value={formData.password}
             onChange={handleChange}
             required
+            autoComplete="current-password"
           />
 
-          <Button type="submit" className="w-full">
-            Login
+          <Button type="submit" className="auth-submit" disabled={submitting}>
+            {submitting ? "Signing in…" : "Login"}
           </Button>
 
         </form>
 
-        <p className="text-center text-sm text-gray-500 mt-6">
+        <p className="auth-switch">
           Don't have an account?{" "}
-          <span
+          <button
+            type="button"
             onClick={() => navigate("/register")}
-            className="text-indigo-600 font-medium cursor-pointer hover:text-indigo-700"
+            className="auth-link"
           >
             Register
-          </span>
+          </button>
         </p>
 
       </Card>

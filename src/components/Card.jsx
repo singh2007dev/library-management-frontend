@@ -1,8 +1,6 @@
 function Card({ children, className = "" }) {
   return (
-    <div
-      className={`bg-white rounded-2xl shadow-xl p-8 ${className}`}
-    >
+    <div className={`surface-card ${className}`}>
       {children}
     </div>
   );

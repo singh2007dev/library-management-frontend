@@ -16,6 +16,7 @@ function Register() {
     email: "",
     password: "",
   });
+  const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -26,6 +27,8 @@ function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
 
     try {
       await registerUser(formData);
@@ -35,7 +38,9 @@ function Register() {
       navigate("/login");
 
     } catch (error) {
-      alert(error.response?.data?.message || "Registration failed");
+      toast.error(error.response?.data?.message || "Registration failed. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -43,17 +48,17 @@ function Register() {
 
     <AuthLayout>
 
-    <Card className="w-full max-w-lg shadow-xl">
+    <Card className="auth-card">
 
-      <h2 className="text-3xl font-bold text-gray-900">
+      <h2 className="auth-card-title">
         Create Account
       </h2>
 
-      <p className="text-gray-500 mt-2 mb-6">
+      <p className="auth-card-description">
         Join BookSphere today.
       </p>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="auth-form">
 
         <Input
           label="Name"
@@ -63,6 +68,8 @@ function Register() {
           value={formData.name}
           onChange={handleChange}
           required
+          minLength={3}
+          maxLength={50}
         />
 
         <Input
@@ -83,22 +90,26 @@ function Register() {
           value={formData.password}
           onChange={handleChange}
           required
+          minLength={6}
+          maxLength={30}
+          autoComplete="new-password"
         />
 
-        <Button type="submit" className="w-full">
-          Register
+        <Button type="submit" className="auth-submit" disabled={submitting}>
+          {submitting ? "Creating account…" : "Register"}
         </Button>
 
       </form>
 
-      <p className="text-center text-sm text-gray-500 mt-6">
+      <p className="auth-switch">
         Already have an account?{" "}
-        <span
+        <button
+          type="button"
           onClick={() => navigate("/login")}
-          className="text-indigo-600 font-medium cursor-pointer hover:text-indigo-700"
+          className="auth-link"
         >
           Login
-        </span>
+        </button>
       </p>
 
     </Card>

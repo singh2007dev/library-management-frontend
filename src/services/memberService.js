@@ -1,7 +1,9 @@
 import api from "./api";
 
 export const getMembers = async (page = 1, limit = 10, search = "") => {
-    const response = await api.get(`/members?page=${page}&limit=${limit}&name=${search}`);
+    const response = await api.get("/members", {
+        params: { page, limit, name: search }
+    });
     return response.data;
 };
 

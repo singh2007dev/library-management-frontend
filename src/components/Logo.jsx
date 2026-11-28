@@ -1,23 +1,19 @@
 import { LibraryBig } from "lucide-react";
 
-function Logo() {
+function Logo({ tone = "light" }) {
   return (
-    <div className="flex items-center gap-3">
-
-      <div className="bg-indigo-600 p-3 rounded-xl">
-        <LibraryBig className="text-white w-7 h-7" />
+    <div className="brand">
+      <div className="brand-mark">
+        <LibraryBig size={21} />
       </div>
-
-      <div>
-        <h1 className="text-xl font-bold text-white">
+      <div className="brand-copy">
+        <p className={`brand-title${tone === "dark" ? " brand-title--dark" : ""}`}>
           BookSphere
-        </h1>
-
-        <p className="text-xs text-white">
+        </p>
+        <p className={`brand-caption${tone === "dark" ? " brand-caption--dark" : ""}`}>
           Smart Library Management
         </p>
       </div>
-
     </div>
   );
 }

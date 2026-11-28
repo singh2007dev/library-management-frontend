@@ -7,10 +7,11 @@ import Books from "../pages/Books";
 import Members from "../pages/Members";
 import IssueBooks from "../pages/IssueBooks";
 import Profile from "../pages/Profile";
+import NotFound from "../pages/NotFound";
 
 import DashboardLayout from "../layouts/DashboardLayout";
 
-import ProtectedRoute from "./ProtectedRoute";;
+import ProtectedRoute from "./ProtectedRoute";
 
 function AppRoutes() {
 
@@ -32,6 +33,7 @@ function AppRoutes() {
         <Route path="/issue-books" element={<IssueBooks />} />
         <Route path="/profile" element={<Profile />} />
       </Route>
+      <Route path="*" element={<NotFound />} />
     </Routes>
     
   );

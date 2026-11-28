@@ -10,57 +10,42 @@ import {
 
 import Logo from "./Logo";
 
-function Sidebar({ mobile = false, open = false, onClose }) {
+function Sidebar({ mobile = false, open = false, onClose, sidebarRef }) {
   const linkClass = ({ isActive }) =>
-    `flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
-      isActive
-        ? "bg-[#4F46E5] text-white"
-        : "text-gray-300 hover:bg-slate-800 hover:text-white hover:translate-x-1"
-    }`;
+    `sidebar-link${isActive ? " is-active" : ""}`;
 
   return (
     <>
       {mobile && open && (
-        <div
-          className="fixed inset-0 bg-black/40 z-40 lg:hidden"
-          onClick={onClose}
-        />
+        <div className="mobile-overlay" onClick={onClose} aria-hidden="true" />
       )}
-
       <aside
-        className={`
-          bg-[#0F172A] px-5 py-6 flex flex-col
-          ${
-            mobile
-              ? `fixed top-0 left-0 h-screen w-64 z-50 transform transition-transform duration-300 ${
-                  open ? "translate-x-0" : "-translate-x-full"
-                }`
-              : "w-64 h-screen sticky top-0"
-          }
-        `}
+        id={mobile ? "mobile-navigation" : undefined}
+        ref={mobile ? sidebarRef : undefined}
+        className={`sidebar${mobile ? ` sidebar--mobile${open ? " is-open" : ""}` : ""}`}
+        role={mobile && open ? "dialog" : undefined}
+        aria-modal={mobile && open ? true : undefined}
+        aria-label="Main navigation"
+        aria-hidden={mobile ? !open : undefined}
+        inert={mobile ? !open : undefined}
       >
-        <div className="pb-6 relative">
+        <div>
           <Logo />
-
           {mobile && (
-            <button
-              onClick={onClose}
-              className="absolute top-0 right-0 text-white"
-            >
-              <X size={24} />
+            <button type="button" onClick={onClose} className="sidebar-close" aria-label="Close navigation menu">
+              <X size={20} />
             </button>
           )}
-
-          <div className="border-b border-slate-700 mt-5"></div>
+          <div className="sidebar-rule" />
         </div>
-
-        <nav className="flex-1 flex flex-col gap-3">
+        <p className="sidebar-section-label">Workspace</p>
+        <nav className="sidebar-nav">
           <NavLink
             to="/"
             className={linkClass}
             onClick={mobile ? onClose : undefined}
           >
-            <LayoutDashboard size={20} />
+            <span className="sidebar-icon"><LayoutDashboard size={18} /></span>
             <span>Dashboard</span>
           </NavLink>
 
@@ -69,7 +54,7 @@ function Sidebar({ mobile = false, open = false, onClose }) {
             className={linkClass}
             onClick={mobile ? onClose : undefined}
           >
-            <BookOpen size={20} />
+            <span className="sidebar-icon"><BookOpen size={18} /></span>
             <span>Books</span>
           </NavLink>
 
@@ -78,7 +63,7 @@ function Sidebar({ mobile = false, open = false, onClose }) {
             className={linkClass}
             onClick={mobile ? onClose : undefined}
           >
-            <Users size={20} />
+            <span className="sidebar-icon"><Users size={18} /></span>
             <span>Members</span>
           </NavLink>
 
@@ -87,7 +72,7 @@ function Sidebar({ mobile = false, open = false, onClose }) {
             className={linkClass}
             onClick={mobile ? onClose : undefined}
           >
-            <ArrowRightLeft size={20} />
+            <span className="sidebar-icon"><ArrowRightLeft size={18} /></span>
             <span>Issue Books</span>
           </NavLink>
 
@@ -96,10 +81,11 @@ function Sidebar({ mobile = false, open = false, onClose }) {
             className={linkClass}
             onClick={mobile ? onClose : undefined}
           >
-            <UserCircle size={20} />
+            <span className="sidebar-icon"><UserCircle size={18} /></span>
             <span>Profile</span>
           </NavLink>
         </nav>
+        <div className="sidebar-bottom"><strong>BookSphere</strong>Library management</div>
       </aside>
     </>
   );

@@ -1,230 +1,199 @@
-import { useEffect, useState } from "react";
-import { getIssuedbook, addIssuedbook, returnIssuedbook } from "../services/issuedbookService";
-import Button from "../components/Button";
-import { useContext } from "react";
-import { AuthContext } from "../context/AuthContext";
-import Input from "../components/Input";
-import { Undo2 } from "lucide-react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BookOpen, Repeat, Undo2 } from "lucide-react";
 import { toast } from "react-toastify";
+import Button from "../components/Button";
+import Input from "../components/Input";
+import SearchSelect from "../components/SearchSelect";
+import { AuthContext } from "../context/AuthContext.js";
+import { getBooks } from "../services/bookService";
+import { getMembers } from "../services/memberService";
+import { addIssuedbook, getIssuedbook, returnIssuedbook } from "../services/issuedbookService";
 
-function Issuedbook() {
+const EMPTY_FORM = { book_id: "", member_id: "", issue_date: "" };
 
+function IssueBooks() {
   const { user } = useContext(AuthContext);
-
-  const [issuedbooks, setIssuedbooks] = useState([]);
+  const [issuedBooks, setIssuedBooks] = useState([]);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [selectedBook, setSelectedBook] = useState(null);
+  const [selectedMember, setSelectedMember] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [listError, setListError] = useState("");
+  const [issuing, setIssuing] = useState(false);
+  const [returningId, setReturningId] = useState(null);
+  const requestIdRef = useRef(0);
+  const currentPageRef = useRef(page);
   const limit = 10;
 
-  const [formData, setFormData] = useState({
-    book_id: "",
-    member_id: "",
-    issue_date: "",
-  });
-
-  const fetchIssuedbooks = async () => {
-    const response = await getIssuedbook(page, limit);
-    setIssuedbooks(response.data);
-    setTotalPages(response.totalPages);
-  };
-
-  useEffect(() => {
-    fetchIssuedbooks();
+  useLayoutEffect(() => {
+    currentPageRef.current = page;
   }, [page]);
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData, [e.target.name]: e.target.value,
-    });
+  const loadIssuedBooks = useCallback(async () => {
+    const requestPage = page;
+    if (currentPageRef.current !== requestPage) return;
+    const requestId = ++requestIdRef.current;
+    const isCurrent = () => requestId === requestIdRef.current && currentPageRef.current === requestPage;
+
+    setLoading(true);
+    setListError("");
+    try {
+      const response = await getIssuedbook(requestPage, limit);
+      if (!isCurrent()) return;
+      setIssuedBooks(Array.isArray(response.data) ? response.data : []);
+      setTotalPages(Number(response.totalPages) || 0);
+    } catch (error) {
+      if (isCurrent()) setListError(error.response?.data?.message || "Could not load issue records. Please try again.");
+    } finally {
+      if (isCurrent()) setLoading(false);
+    }
+  }, [page]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadIssuedBooks(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadIssuedBooks]);
+
+  const searchBooks = useCallback(async (title) => {
+    const response = await getBooks(1, limit, title);
+    return {
+      ...response,
+      data: (Array.isArray(response.data) ? response.data : [])
+        .filter((book) => Number(book.available_copies) > 0),
+    };
+  }, []);
+
+  const searchMembers = useCallback((name) => getMembers(1, limit, name), []);
+
+  const handleChange = (event) => {
+    setFormData((current) => ({ ...current, [event.target.name]: event.target.value }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleBookSelect = (book) => {
+    setSelectedBook(book);
+    setFormData((current) => ({ ...current, book_id: book ? String(book.id) : "" }));
+  };
 
-    await addIssuedbook(formData);
-    toast.success("Book issued successfully!");
+  const handleMemberSelect = (member) => {
+    setSelectedMember(member);
+    setFormData((current) => ({ ...current, member_id: member ? String(member.id) : "" }));
+  };
 
-    setFormData({
-      book_id: "",
-      member_id: "",
-      issue_date: "",
-    });
-    fetchIssuedbooks();
-  }
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (issuing) return;
+    if (!selectedBook || !selectedMember) {
+      toast.error("Select an available book and a member before issuing.");
+      return;
+    }
+    setIssuing(true);
+    try {
+      await addIssuedbook(formData);
+      toast.success("Book issued successfully!");
+      setFormData(EMPTY_FORM);
+      setSelectedBook(null);
+      setSelectedMember(null);
+      await loadIssuedBooks();
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not issue this book.");
+    } finally {
+      setIssuing(false);
+    }
+  };
 
   const handleReturn = async (id) => {
-    await returnIssuedbook(id);
-    toast.success("Book returned successfully!");
-    fetchIssuedbooks();
+    if (returningId !== null) return;
+    setReturningId(id);
+    try {
+      await returnIssuedbook(id);
+      toast.success("Book returned successfully!");
+      await loadIssuedBooks();
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not return this book.");
+    } finally {
+      setReturningId(null);
+    }
   };
 
   return (
-    <div>
+    <div className="page-stack">
+      <header className="page-heading">
+        <div><p className="page-eyebrow">Circulation</p><h1 className="page-title">Issue Books</h1><p className="page-description">Track loans and manage returns across your collection.</p></div>
+      </header>
 
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-slate-800">
-            Issued Books
-          </h1>
-
-          <p className="text-slate-500 mt-1">
-            Manage book issues and returns
-          </p>
-        </div>
-      </div>
-
-      {user.role === "admin" && (
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8">
-          <form onSubmit={handleSubmit}
-            className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-
-            <Input
-              label="Book ID"
-              name="book_id"
-              placeholder="Enter book Id"
-              value={formData.book_id}
-              onChange={handleChange}
-              required
+      {user?.role === "admin" && (
+        <section className="surface-card form-panel" aria-labelledby="issue-form-heading">
+          <div className="card-heading">
+            <div><h2 className="card-title" id="issue-form-heading">Issue a book</h2><p className="card-description">Search for a book and member to record a loan.</p></div>
+            <span className="card-heading-icon" aria-hidden="true"><Repeat size={16} /></span>
+          </div>
+          <form onSubmit={handleSubmit} className="form-grid form-grid--issue">
+            <SearchSelect
+              label="Book"
+              placeholder="Search by book title…"
+              selected={selectedBook}
+              onSelect={handleBookSelect}
+              loadOptions={searchBooks}
+              getLabel={(book) => book.title}
+              getDescription={(book) => `${book.author || "Unknown author"} · ${book.available_copies} available`}
+              emptyMessage="No available books on this result page. Search by title to find another book."
             />
-
-            <Input
-              label="Member ID"
-              name="member_id"
-              placeholder="Enter member Id"
-              value={formData.member_id}
-              onChange={handleChange}
-              required
+            <SearchSelect
+              label="Member"
+              placeholder="Search by member name…"
+              selected={selectedMember}
+              onSelect={handleMemberSelect}
+              loadOptions={searchMembers}
+              getLabel={(member) => member.name}
+              getDescription={(member) => member.email || "Library member"}
+              emptyMessage="No matching members found. Try another name."
             />
-
-            <Input
-              label="Issue date"
-              name="issue_date"
-              placeholder="Enter issue date"
-              value={formData.issue_date}
-              onChange={handleChange}
-
-            />
-
-            <Button type="submit" className="w-fit self-end px-4">
-              Add Issued book
-            </Button>
-
+            <Input label="Issue date" type="date" name="issue_date" value={formData.issue_date} onChange={handleChange} required />
+            <Button type="submit" disabled={issuing || !selectedBook || !selectedMember}>{issuing ? "Issuing…" : "Issue book"}</Button>
           </form>
-        </div>)}
+        </section>
+      )}
 
-      <div className="mt-6 overflow-x-auto bg-white rounded-lg shadow">
-
-        <table className="min-w-full">
-
-          <thead className="bg-slate-100">
-            <tr>
-
-              <th className="px-6 py-3 text-left">Book</th>
-              <th className="px-6 py-3 text-left">Member</th>
-              <th className="hidden md:table-cell px-6 py-3 text-left">Issue Date</th>
-              <th className="hidden md:table-cell px-6 py-3 text-left">Return Date</th>
-              <th className="px-6 py-3 text-left">status</th>
-
-              {user.role === "admin" && (
-                <th className="px-6 py-3 text-left">
-                  Actions
-                </th>
-              )}
-
-            </tr>
-          </thead>
-
-          <tbody>
-
-            {issuedbooks.map((issuedbook) => (
-
-              <tr
-                key={issuedbook.id}
-                className="border-b border-slate-200 hover:bg-slate-100 transition-colors"
-              >
-
-                <td className="px-6 py-4">
-                  {issuedbook.title}
-                </td>
-
-                <td className="px-6 py-4">
-                  {issuedbook.name}
-                </td>
-
-                <td className="hidden md:table-cell px-6 py-4">
-                  {new Date(issuedbook.issue_date).toLocaleDateString("en-GB", {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </td>
-
-                <td className="hidden md:table-cell px-6 py-4">
-                  {new Date(issuedbook.return_date).toLocaleDateString("en-GB", {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </td>
-
-                <td className="px-6 py-4">
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs font-medium ${issuedbook.status === "issued"
-                        ? "bg-yellow-100 text-yellow-700"
-                        : "bg-green-100 text-green-700"
-                      }`}
-                  >
-                    {issuedbook.status}
-                  </span>
-                </td>
-
-                {user.role === "admin" && (
-
-                  <td className="px-6 py-4">
-
-                    {issuedbook.status === "issued" && (
-
-                      <button
-                        className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg transition"
-                        onClick={() => handleReturn(issuedbook.id)}
-                      >
-                        <Undo2 size={16} />
-                        Return
-                      </button>
-                    )}
-
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        <div className="flex items-center justify-center gap-2 mt-6">
-          <button
-            className="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
-          >
-            ← Previous
-          </button>
-
-          <span className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-medium">
-            {page}
-          </span>
-
-          <button
-            className="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
-            disabled={page === totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            Next →
-          </button>
+      <section className="surface-card table-card" aria-label="Issued books list">
+        <div className="table-scroll" role="region" aria-label="Issued books table; scroll horizontally for more columns" tabIndex={0}>
+          <table className="data-table">
+            <thead><tr>
+              <th scope="col">Book</th><th scope="col">Member</th><th scope="col" className="hidden md:table-cell">Issue date</th><th scope="col" className="hidden md:table-cell">Return date</th><th scope="col">Status</th>
+              {user?.role === "admin" && <th scope="col">Actions</th>}
+            </tr></thead>
+            <tbody>
+              {loading ? (
+                <tr><td colSpan={user?.role === "admin" ? 6 : 5}><div className="table-state" role="status"><span className="loading-spinner" />Loading issue records…</div></td></tr>
+              ) : listError ? (
+                <tr><td colSpan={user?.role === "admin" ? 6 : 5}><div className="table-state table-state--error" role="alert"><p>{listError}</p><Button className="button--secondary" onClick={() => void loadIssuedBooks()}>Retry</Button></div></td></tr>
+              ) : issuedBooks.length === 0 ? (
+                <tr><td colSpan={user?.role === "admin" ? 6 : 5}><div className="empty-state"><span className="empty-icon" aria-hidden="true"><BookOpen size={18} /></span><p className="empty-title">No issue records yet</p><p className="empty-description">Book loans will appear here when they are recorded.</p></div></td></tr>
+              ) : issuedBooks.map((issuedBook) => (
+                <tr key={issuedBook.id}>
+                  <td>{issuedBook.title}</td><td>{issuedBook.name}</td>
+                  <td className="hidden md:table-cell">{new Date(issuedBook.issue_date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</td>
+                  <td className="hidden md:table-cell">{issuedBook.return_date ? new Date(issuedBook.return_date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—"}</td>
+                  <td><span className={`status-badge ${issuedBook.status === "issued" ? "status-badge--issued" : "status-badge--returned"}`}><span className="status-dot" aria-hidden="true" />{issuedBook.status}</span></td>
+                  {user?.role === "admin" && <td>{issuedBook.status === "issued" && <button type="button" className="return-button" disabled={returningId !== null} onClick={() => void handleReturn(issuedBook.id)}><Undo2 size={15} />{returningId === issuedBook.id ? "Returning…" : "Return"}</button>}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-
-      </div>
+        <p className="table-scroll-hint">Swipe horizontally to see all columns</p>
+        <div className="pagination">
+          <span className="pagination-label">{totalPages ? `Page ${page} of ${totalPages}` : "No pages"}</span>
+          <div className="pagination-controls">
+            <button type="button" className="pagination-button" disabled={loading || page === 1} onClick={() => setPage((current) => current - 1)}>← Previous</button>
+            <span className="pagination-current" aria-current="page">{totalPages ? page : 0}</span>
+            <button type="button" className="pagination-button" disabled={loading || totalPages === 0 || page >= totalPages} onClick={() => setPage((current) => current + 1)}>Next →</button>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
 
-export default Issuedbook;
+export default IssueBooks;

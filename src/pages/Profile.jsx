@@ -1,7 +1,8 @@
 import { useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import { AuthContext } from "../context/AuthContext";
+import { AuthContext } from "../context/AuthContext.js";
 import { UserCircle, Mail, Shield, LogOut } from "lucide-react";
+import Button from "../components/Button";
 
 function Profile() {
 
@@ -14,68 +15,40 @@ function Profile() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-slate-800">
-          My Profile
-        </h1>
-        <p className="text-slate-500 mt-1">
-          Manage your account information.
-        </p>
-      </div>
-
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
-
-        <div className="flex flex-col items-center border-b pb-8">
-          <UserCircle
-            size={90}
-            className="text-indigo-600"
-          />
-
-          <h2 className="text-2xl font-semibold mt-3 text-slate-800">
-            {user?.name}
-          </h2>
-
-          <p className="text-slate-500">
-            {user?.email}
-          </p>
+    <div className="profile-page">
+      <header className="page-heading">
+        <div>
+          <p className="page-eyebrow">Account</p>
+          <h1 className="page-title">My Profile</h1>
+          <p className="page-description">Your BookSphere account information.</p>
         </div>
+      </header>
 
-        <div className="grid md:grid-cols-2 gap-6 mt-8">
-
-          <div className="flex items-center gap-4 p-4 rounded-lg bg-slate-50">
-            <Mail className="text-indigo-600" />
-            <div>
-              <p className="text-sm text-slate-500">Email</p>
-              <p className="font-medium text-slate-800">
-                {user?.email}
-              </p>
+      <section className="surface-card profile-card">
+        <div className="profile-banner" />
+        <div className="profile-content">
+          <div className="profile-intro">
+            <span className="profile-avatar"><UserCircle size={38} /></span>
+            <div className="profile-heading">
+              <h2 className="profile-name">{user?.name}</h2>
+              <p className="profile-email">{user?.email}</p>
             </div>
           </div>
-
-          <div className="flex items-center gap-4 p-4 rounded-lg bg-slate-50">
-            <Shield className="text-indigo-600" />
-            <div>
-              <p className="text-sm text-slate-500">Role</p>
-              <p className="font-medium capitalize text-slate-800">
-                {user?.role}
-              </p>
+          <div className="profile-details">
+            <div className="profile-detail">
+              <span className="profile-detail-icon"><Mail size={18} /></span>
+              <div><p className="profile-detail-label">Email address</p><p className="profile-detail-value">{user?.email}</p></div>
+            </div>
+            <div className="profile-detail">
+              <span className="profile-detail-icon"><Shield size={18} /></span>
+              <div><p className="profile-detail-label">Account role</p><p className="profile-detail-value"><span className="role-badge">{user?.role}</span></p></div>
             </div>
           </div>
-
+          <div className="profile-actions">
+            <Button onClick={handleLogout} className="button--danger"><LogOut size={15} />Log out</Button>
+          </div>
         </div>
-
-        <div className="mt-8 flex justify-end">
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white px-5 py-2.5 rounded-lg transition-colors "
-          >
-            <LogOut size={18} />
-            Logout
-          </button>
-        </div>
-
-      </div>
+      </section>
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import api from "./api";
 
-export const getBooks = async (page,limit,search = "") => {
-  const response = await api.get(`/books?page=${page}&limit=${limit}&title=${search}`);
+export const getBooks = async (page = 1, limit = 10, search = "") => {
+  const response = await api.get("/books", {
+    params: { page, limit, title: search }
+  });
    return response.data;
 };
 

@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 function Input({
   label,
   type = "text",
@@ -7,18 +9,21 @@ function Input({
   placeholder,
   required = false,
   min,
-  className=""
+  className = "",
+  ...inputProps
 }) {
-  return (
-    <div className="flex flex-col gap-2">
+  const generatedId = useId();
+  const inputId = name ? `field-${name}` : generatedId;
 
+  return (
+    <div className="input-field">
       {label && (
-        <label className="text-sm font-medium text-gray-700">
+        <label htmlFor={inputId} className="input-label">
           {label}
         </label>
       )}
-
       <input
+        id={inputId}
         type={type}
         name={name}
         value={value}
@@ -26,7 +31,8 @@ function Input({
         placeholder={placeholder}
         required={required}
         min={min}
-        className={`w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200  ${className}`}
+        className={`input-control ${className}`}
+        {...inputProps}
       />
     </div>
   );
